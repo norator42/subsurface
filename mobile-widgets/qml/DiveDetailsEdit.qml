@@ -148,6 +148,27 @@ Item {
 		Qt.inputMethod.hide()
 	}
 
+	// AI-generated: used to ask before unsaved changes are discarded
+	property string originalValues: ""
+
+	function currentValues() {
+		return JSON.stringify([ number, dateText, locationText, gpsText, durationText, depthText, airtempText, watertempText,
+			suitText, buddyText, diveguideText, tagText, weightText, notesText, rating, visibility, usedCyl.length,
+			cylinderIndex0, cylinderIndex1, cylinderIndex2, cylinderIndex3, cylinderIndex4,
+			[txtGasMix0, txtGasMix1, txtGasMix2, txtGasMix3, txtGasMix4,
+			 txtStartPressure0, txtStartPressure1, txtStartPressure2, txtStartPressure3, txtStartPressure4,
+			 txtEndPressure0, txtEndPressure1, txtEndPressure2, txtEndPressure3, txtEndPressure4].map(field => field.text) ])
+	}
+
+	function rememberValues() {
+		originalValues = currentValues()
+	}
+
+	function isModified() {
+		focusReset() // finish editing the current field
+		return currentValues() !== originalValues
+	}
+
 	function clearDetailsEdit() {
 		detailsEdit.dive_id = 0
 		detailsEdit.number = 0

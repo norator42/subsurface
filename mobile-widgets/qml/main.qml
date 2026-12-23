@@ -196,16 +196,19 @@ Kirigami.ApplicationWindow {
 	// Navigate to a page from the global drawer menu. Cleans the page
 	// stack back to the dive list first so the target page always opens
 	// from a known-good state.
-	function showPageFromDrawer(page) {
-		detailsWindow.endEditMode()
-		for (var i = pageStack.depth; i > 1; i--)
-			pageStack.pop()
-		if (pageStack.depth === 0 || pageStack.currentItem !== diveList) {
-			pageStack.clear()
-			pageStack.push(diveList)
-		}
-		if (page !== diveList)
-			showPage(page)
+	function showPageFromDrawer(page, next) {
+		detailsWindow.leaveEditMode(function() {
+			for (var i = pageStack.depth; i > 1; i--)
+				pageStack.pop()
+			if (pageStack.depth === 0 || pageStack.currentItem !== diveList) {
+				pageStack.clear()
+				pageStack.push(diveList)
+			}
+			if (page !== diveList)
+				showPage(page)
+			if (next)
+				next()
+		})
 	}
 
 	function showPage(page) {
@@ -280,6 +283,7 @@ Kirigami.ApplicationWindow {
 		detailsWindow.usedGas = []
 		detailsWindow.startpressure = []
 		detailsWindow.endpressure = []
+		detailsWindow.rememberValues()
 		showPage(detailsWindow)
 	}
 
@@ -457,8 +461,7 @@ Kirigami.ApplicationWindow {
 					text: qsTr("Add dive manually")
 					onTriggered: {
 						globalDrawer.close()
-						showPageFromDrawer(diveList)
-						startAddDive()
+						showPageFromDrawer(diveList, startAddDive)
 					}
 				}
 				Kirigami.Action {
@@ -483,11 +486,11 @@ Kirigami.ApplicationWindow {
 					visible: Backend.cloud_verification_status !== Enums.CS_NOCLOUD
 					onTriggered: {
 						globalDrawer.close()
-						detailsWindow.endEditMode()
-						// AI-generated (Claude): Preserve the manager's refusal notification on failure.
-						if (manager.saveChangesCloud(true))
-							showPassiveNotification(qsTr("Completed manual sync with cloud\n") + manager.syncState)
-						globalDrawer.close()
+						detailsWindow.leaveEditMode(function() {
+							// AI-generated (Claude): Preserve the manager's refusal notification on failure.
+							if (manager.saveChangesCloud(true))
+								showPassiveNotification(qsTr("Completed manual sync with cloud\n") + manager.syncState)
+						})
 					}
 				}
 				Kirigami.Action {
@@ -988,7 +991,15 @@ if you have network connectivity and want to sync your data to cloud storage."),
 			// in multiple states, such as add, edit or view), just end the edit/add mode
 			if (pageStack.currentItem.objectName !== "DiveDetails" &&
 					(detailsWindow.state === 'edit' || detailsWindow.state === 'add')) {
-				detailsWindow.endEditMode()
+				// AI-generated: go back to the editor before asking whether to discard the input
+				var target = pageStack.currentItem
+				var detailsIndex = pageIndex(detailsWindow)
+				if (detailsIndex !== -1 && detailsWindow.hasUnsavedInput()) {
+					pageStack.currentIndex = detailsIndex
+					detailsWindow.leaveEditMode(function() { showPage(target) })
+				} else {
+					detailsWindow.endEditMode()
+				}
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls as Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.subsurfacedivelog.mobile 1.0
@@ -9,6 +10,8 @@ import org.kde.kirigami as Kirigami
 Kirigami.Page {
 	id: diveDetailsPage // but this is referenced as detailsWindow
 	objectName: "DiveDetails"
+	// AI-generated: don't leave the editor by swiping sideways, it looks like all input was lost
+	Kirigami.ColumnView.preventStealing: state === "edit" || state === "add"
 	property alias currentIndex: diveDetailsListView.currentIndex
 	property alias currentItem: diveDetailsListView.currentItem
 	property alias dive_id: detailsEdit.dive_id
@@ -330,7 +333,68 @@ Kirigami.Page {
 		}
 	}
 
+	// AI-generated
+	Controls.Dialog {
+		id: discardDialog
+		property var next: null // what to do after discarding
+		parent: Controls.Overlay.overlay
+		anchors.centerIn: parent
+		width: Math.min(rootItem.width - 2 * Kirigami.Units.gridUnit, 20 * Kirigami.Units.gridUnit)
+		modal: true
+		focus: true // needed to receive the back key
+		onAboutToHide: ignoreSecondBack()
+		background: Rectangle {
+			color: subsurfaceTheme.backgroundColor
+			radius: Kirigami.Units.largeSpacing
+		}
+		header: TemplateLabel {
+			text: qsTr("Discard changes?")
+			font.bold: true
+			padding: Kirigami.Units.gridUnit
+			background: null
+		}
+		contentItem: TemplateLabel {
+			background: null
+			text: qsTr("The changes to this dive have not been saved.")
+			wrapMode: Text.WordWrap
+		}
+		footer: Flow {
+			padding: Kirigami.Units.largeSpacing
+			spacing: Kirigami.Units.largeSpacing
+			layoutDirection: Qt.RightToLeft
+			TemplateButton {
+				text: qsTr("Keep editing")
+				onClicked: discardDialog.close()
+			}
+			TemplateButton {
+				text: qsTr("Discard")
+				onClicked: {
+					discardDialog.close()
+					endEditMode()
+					if (discardDialog.next)
+						discardDialog.next()
+				}
+			}
+		}
+	}
+	property real editBackTime: 0
+
+	function ignoreSecondBack() {
+		editBackTime = rootItem.lastPageNavigationTime = Date.now() // the latter is checked by onClosing in main.qml
+	}
+
+	function rememberValues() {
+		detailsEdit.rememberValues()
+	}
+
 	onBackRequested: function(event) {
+		// AI-generated: Kirigami reacts to both press and release of the Android back key.
+		// The first one has already dealt with the edit mode, so don't leave the page or the app.
+		if (Date.now() - editBackTime < 500) {
+			ignoreSecondBack()
+			event.accepted = true
+			return
+		}
 		// if one of the drawers/menus is open, the back button should close those
 		if (globalDrawer.visible) {
 			globalDrawer.close()
@@ -342,11 +406,9 @@ Kirigami.Page {
 		}
 		// if we didn't close either of the drawer, check if we need to close add/edit
 		if (event.accepted === false) {
-			if (state === "edit") {
-				endEditMode()
-				event.accepted = true;
-			} else if (state === "add") {
-				endEditMode() // endEditMode() already calls pageStack.pop() for "add"
+			if (state === "edit" || state === "add") {
+				ignoreSecondBack()
+				leaveEditMode() // endEditMode() already calls pageStack.pop() for "add"
 				event.accepted = true;
 			} else if (state === "view" && rootItem.pageIndex(mapPage) !== -1) {
 				// On Android with predictive back the system may pre-navigate from
@@ -374,6 +436,22 @@ Kirigami.Page {
 				mapPage.centerOnDiveSite(currentItem.modelData.diveSite)
 			}
 		}
+	}
+
+	// AI-generated: asks before discarding changes; next() is called when the edit mode has ended
+	function leaveEditMode(next) {
+		if (hasUnsavedInput()) {
+			discardDialog.next = next || null
+			discardDialog.open()
+		} else {
+			endEditMode()
+			if (next)
+				next()
+		}
+	}
+
+	function hasUnsavedInput() {
+		return (state === "edit" || state === "add") && detailsEdit.isModified()
 	}
 
 	function endEditMode() {
@@ -453,6 +531,7 @@ Kirigami.Page {
 		rating = modelData.rating
 		visibility = modelData.viz
 		detailsEdit.focusReset()
+		detailsEdit.rememberValues()
 		diveDetailsPage.state = "edit"
 	}
 
