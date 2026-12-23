@@ -450,6 +450,7 @@ Kirigami.Page {
 		cylinderIndex2 = modelData.cylinderList.indexOf(usedCyl[2])
 		cylinderIndex3 = modelData.cylinderList.indexOf(usedCyl[3])
 		cylinderIndex4 = modelData.cylinderList.indexOf(usedCyl[4])
+		detailsEdit.loadGasSwitches()
 		rating = modelData.rating
 		visibility = modelData.viz
 		detailsEdit.focusReset()

@@ -123,6 +123,34 @@ void add_gas_switch_event(struct dive *dive, struct divecomputer *dc, int second
 	add_event_to_dc(dc, std::move(ev));
 }
 
+// AI-generated
+// Make the gas switches of a dive computer match a list of <seconds, cylinder id>.
+// Events that are already in the list are kept as they are, and so are switches
+// to cylinders that are not "editable". Returns true if anything was changed.
+bool update_gas_switches(struct dive &dive, struct divecomputer &dc, const std::vector<int> &editable,
+			 std::vector<std::pair<int, int>> switches)
+{
+	bool changed = false;
+	for (int i = static_cast<int>(dc.events.size()) - 1; i >= 0; --i) {
+		const struct event &ev = dc.events[i];
+		if (!ev.is_gaschange() || std::find(editable.begin(), editable.end(), ev.gas.index) == editable.end())
+			continue;
+		auto it = std::find(switches.begin(), switches.end(), std::make_pair(static_cast<int>(ev.time.seconds), ev.gas.index));
+		if (it != switches.end()) {
+			switches.erase(it);
+		} else {
+			remove_event_from_dc(&dc, i);
+			changed = true;
+		}
+	}
+	for (auto [seconds, idx]: switches) {
+		dive.get_or_create_cylinder(idx); // may be a new cylinder without any other data
+		add_gas_switch_event(&dive, &dc, seconds, idx);
+		changed = true;
+	}
+	return changed;
+}
+
 std::pair<const struct gasmix, divemode_t> dive::get_gasmix_from_event(const struct event &ev, const struct divecomputer &dc) const
 {
 	if (ev.is_gaschange()) {

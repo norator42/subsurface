@@ -1242,10 +1242,31 @@ int QMLManager::pressureToMbar(const QString &text)
 	return parsePressureToMbar(text);
 }
 
+// AI-generated
+// Get the gas switches of the first dive computer. The cylinder is given as
+// row of the dive editor.
+QVariantList QMLManager::getGasSwitches(int diveId)
+{
+	QVariantList res;
+	const struct dive *d = divelog.dives.get_by_uniq_id(diveId);
+	if (!d)
+		return res;
+	const std::vector<int> cylinderMap = get_cylinder_map_for_edit(d, 0);
+	for (const struct event &ev: d->dcs[0].events) {
+		if (!ev.is_gaschange())
+			continue;
+		auto it = std::find(cylinderMap.begin(), cylinderMap.end(), ev.gas.index);
+		if (it != cylinderMap.end())
+			res.append(QVariantMap { { "seconds", ev.time.seconds }, { "cylinder", static_cast<int>(it - cylinderMap.begin()) } });
+	}
+	return res;
+}
+
 // update the dive and return the notes field, stripped of the HTML junk
 void QMLManager::commitChanges(QString diveId, QString number, QString date, QString location, QString gps, QString duration, QString depth,
 			       QString airtemp, QString watertemp, QString suit, QString buddy, QString diveGuide, QString tags, QString weight, QString notes,
-			       QStringList startpressure, QStringList endpressure, QStringList gasmix, QStringList usedCylinder, int rating, int visibility, QString state)
+			       QStringList startpressure, QStringList endpressure, QStringList gasmix, QStringList usedCylinder, QVariantList gasSwitches,
+			       int rating, int visibility, QString state)
 {
 	struct dive *orig = divelog.dives.get_by_uniq_id(diveId.toInt());
 
@@ -1396,6 +1417,16 @@ void QMLManager::commitChanges(QString diveId, QString number, QString date, QSt
 			cyl->type.workingpressure.mbar = wp;
 		}
 	}
+	// AI-generated
+	// This has to come after the gas mixes, because the events contain them
+	std::vector<std::pair<int, int>> switches;
+	for (const QVariant &item: gasSwitches) {
+		const QVariantMap gasSwitch = item.toMap();
+		int row = gasSwitch["cylinder"].toInt();
+		if (row >= 0 && static_cast<size_t>(row) < cylinderMap.size())
+			switches.emplace_back(gasSwitch["seconds"].toInt(), cylinderMap[row]);
+	}
+	diveChanged |= update_gas_switches(*d, d->dcs[0], cylinderMap, std::move(switches));
 	if (d->suit != suit.toStdString()) {
 		diveChanged = true;
 		d->suit = suit.toStdString();

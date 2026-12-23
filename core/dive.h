@@ -204,6 +204,8 @@ extern int dive_getUniqID();
 extern void copy_events_until(const struct dive *sd, struct dive *dd, int dcNr, int time);
 extern void copy_used_cylinders(const struct dive *s, struct dive *d, bool used_only);
 extern void add_gas_switch_event(struct dive *dive, struct divecomputer *dc, int time, int idx);
+extern bool update_gas_switches(struct dive &dive, struct divecomputer &dc, const std::vector<int> &editable,
+				std::vector<std::pair<int, int>> switches); // AI-generated
 extern struct event create_gas_switch_event(struct dive *dive, int seconds, int idx);
 
 extern void update_setpoint_events(const struct dive *dive, struct divecomputer *dc);

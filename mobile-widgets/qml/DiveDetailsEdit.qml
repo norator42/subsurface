@@ -81,13 +81,59 @@ Item {
 	function removeAddedCylinder() {
 		focusReset()
 		addedCylinders--
+		var removed = usedCyl.length - 1
+		for (var i = switchModel.count - 1; i >= 0; i--) {
+			// with a single cylinder the gas changes are hidden, so drop new ones
+			if (switchModel.get(i).cylinder === removed || (removed === 1 && switchModel.get(i).edited))
+				switchModel.remove(i)
+		}
 		usedCyl = Array.from(usedCyl).slice(0, -1)
 	}
 
-	// Cylinders without a pressure drop of more than 5 bar are considered unused
-	// (see dive::is_cylinder_used()) and would not be shown after saving.
+	// Gas changes, any number and in any order. The cylinder is the row in this form.
+	// Times are entered in minutes, unchanged ones keep their seconds.
+	ListModel { id: switchModel }
+	property alias gasSwitches: switchModel
+
+	function loadGasSwitches() {
+		switchModel.clear()
+		var switches = manager.getGasSwitches(dive_id)
+		for (var i = 0; i < switches.length; i++)
+			switchModel.append({ "seconds": switches[i].seconds, "cylinder": switches[i].cylinder, "edited": false })
+	}
+
+	function addGasSwitch() {
+		var current = switchModel.count > 0 ? switchModel.get(switchModel.count - 1).cylinder : 0
+		switchModel.append({ "seconds": -1, "cylinder": (current + 1) % Math.min(usedCyl.length, maxCylinders), "edited": true })
+	}
+
+	function gasSwitchList() {
+		var list = []
+		for (var i = 0; i < switchModel.count; i++)
+			list.push({ "seconds": switchModel.get(i).seconds, "cylinder": switchModel.get(i).cylinder })
+		return list
+	}
+
+	function gasSwitchesValid() {
+		var values = durationEditText(durationText).split(":")
+		var duration = (Number(values[0]) * 60 + Number(values[1])) * 60
+		var list = gasSwitchList()
+		for (var i = 0; i < list.length; i++) {
+			if (!switchModel.get(i).edited)
+				continue
+			var seconds = list[i].seconds
+			if (seconds < 0 || seconds >= duration || list.filter(s => s.seconds === seconds).length > 1)
+				return false
+		}
+		return true
+	}
+
+	// Cylinders without a gas change or a pressure drop of more than 5 bar are considered
+	// unused (see dive::is_cylinder_used()) and would not be shown after saving.
 	function addedCylindersValid() {
 		for (var i = usedCyl.length - addedCylinders; i < usedCyl.length; i++) {
+			if (gasSwitchList().some(s => s.cylinder === i) && (startFields[i].text === "") === (endFields[i].text === ""))
+				continue
 			if (numericEditText(startFields[i].text) === "" || (endFields[i].text !== "" && numericEditText(endFields[i].text) === "") ||
 			    manager.pressureToMbar(startFields[i].text) - manager.pressureToMbar(endFields[i].text) <= 5000)
 				return false
@@ -228,6 +274,7 @@ Item {
 		cylinderBox3.currentIndex = -1
 		cylinderBox4.currentIndex = -1
 		addedCylinders = 0
+		switchModel.clear()
 		detailsEdit.notesText = ""
 		detailsEdit.rating = 0
 		detailsEdit.visibility = 0
@@ -241,6 +288,10 @@ Item {
 		}
 		if (!pressurePairsValid()) {
 			showPassiveNotification(qsTr("Please also enter the start pressure of the cylinder."), 5000)
+			return
+		}
+		if (!gasSwitchesValid()) {
+			showPassiveNotification(qsTr("Please check the gas changes. Each one needs its own time within the duration of the dive."), 5000)
 			return
 		}
 		var state =  diveDetailsPage.state
@@ -283,7 +334,7 @@ Item {
 				      detailsEdit.depthText, detailsEdit.airtempText, detailsEdit.watertempText,
 				      suitBox.editText, buddyBox.editText, diveguideBox.editText, detailsEdit.tagText,
 				      detailsEdit.weightText, detailsEdit.notesText, startpressure,
-				      endpressure, usedGas, usedCyl,
+				      endpressure, usedGas, usedCyl, gasSwitchList(),
 				      detailsEdit.rating,
 				      detailsEdit.visibility, state)
 		Qt.inputMethod.hide()
@@ -1040,6 +1091,59 @@ Item {
 					visible: addedCylinders > 0
 					onClicked: removeAddedCylinder()
 				}
+			}
+			// AI-generated
+			Repeater {
+				model: switchModel
+				delegate: RowLayout {
+					// give the row index a name that signal arguments cannot shadow
+					readonly property int rowIndex: index
+					width: Math.min(editArea.width, effectiveGridUnit * 24)
+					visible: usedCyl.length > 1
+					TemplateLabelSmall {
+						Layout.preferredWidth: effectiveGridUnit * 4
+						horizontalAlignment: Text.AlignRight
+						text: qsTr("Gas change:")
+					}
+					SsrfTextField {
+						objectName: "switchTime" + rowIndex
+						Layout.preferredWidth: effectiveGridUnit * 3
+						sampleText: "9999"
+						inputMethodHints: Qt.ImhDigitsOnly
+						validator: IntValidator { bottom: 0; top: 9999 }
+						flickable: detailsEditFlickable
+						Component.onCompleted: text = seconds < 0 ? "" : Math.floor(seconds / 60)
+						onTextChanged: {
+							var minutes = text === "" ? -1 : Number(text)
+							if (minutes === Math.floor(seconds / 60))
+								return
+							switchModel.setProperty(rowIndex, "seconds", minutes < 0 ? -1 : minutes * 60)
+							switchModel.setProperty(rowIndex, "edited", true)
+						}
+					}
+					TemplateLabelSmall {
+						text: qsTr("min")
+					}
+					TemplateComboBox {
+						objectName: "switchCylinder" + rowIndex
+						flickable: detailsEditFlickable
+						model: gasFields.slice(0, usedCyl.length).map((field, i) => (i + 1) + (field.text !== "" ? ": " + field.text : ""))
+						currentIndex: cylinder
+						// changing the model resets the index
+						onModelChanged: currentIndex = Qt.binding(() => cylinder)
+						onActivated: switchModel.setProperty(rowIndex, "cylinder", currentIndex)
+					}
+					TemplateButton {
+						objectName: "switchRemove" + rowIndex
+						text: "X"
+						onClicked: switchModel.remove(rowIndex)
+					}
+				}
+			}
+			TemplateButton {
+				text: qsTr("Add gas change")
+				visible: usedCyl.length > 1
+				onClicked: addGasSwitch()
 			}
 			// rating / visibility
 			RowLayout {

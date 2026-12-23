@@ -278,4 +278,54 @@ void TestMobileCylinderEdit::test_added_cylinder_mapping()
 	QCOMPARE(get_cylinder_map_for_edit(&d, 4), map({ 0, 2, 3, 4 }));
 }
 
+// ---------------------------------------------------------------------------
+// TC7: editing the list of gas switches
+// ---------------------------------------------------------------------------
+void TestMobileCylinderEdit::test_gas_switches()
+{
+	using list = std::vector<std::pair<int, int>>;
+
+	struct dive d;
+	struct divecomputer &dc = d.dcs[0];
+	auto get = [&dc] {
+		list res;
+		for (const struct event &ev: dc.events) {
+			if (ev.is_gaschange())
+				res.emplace_back(ev.time.seconds, ev.gas.index);
+		}
+		return res;
+	};
+
+	d.get_or_create_cylinder(0);
+	d.get_or_create_cylinder(1)->gasmix.o2 = 32_percent;
+	add_event(&dc, 700, SAMPLE_EVENT_BOOKMARK, 0, 0, "bookmark");
+	QVERIFY(!d.is_cylinder_used(1));
+
+	// Back and forth, not in chronological order
+	const list switches { { 1800, 0 }, { 1200, 1 }, { 2400, 1 }, { 3000, 0 } };
+	const list sorted { { 1200, 1 }, { 1800, 0 }, { 2400, 1 }, { 3000, 0 } };
+	QVERIFY(update_gas_switches(d, dc, { 0, 1 }, switches));
+	QCOMPARE(get(), sorted);
+	QCOMPARE(dc.events.size(), size_t(5)); // bookmark is still there
+	QVERIFY(d.is_cylinder_used(1));
+	QCOMPARE(d.get_gasmix_at_time(dc, 1199_sec).o2.permille, 0);
+	QCOMPARE(d.get_gasmix_at_time(dc, 1200_sec).o2.permille, 320);
+	QCOMPARE(d.get_gasmix_at_time(dc, 1800_sec).o2.permille, 0);
+	QCOMPARE(d.get_gasmix_at_time(dc, 2400_sec).o2.permille, 320);
+
+	// No change
+	QVERIFY(!update_gas_switches(d, dc, { 0, 1 }, switches));
+	QCOMPARE(get(), sorted);
+
+	// A switch to a new cylinder without any data. The switches to cylinder 1
+	// aren't editable and must be kept.
+	QVERIFY(update_gas_switches(d, dc, { 0, 2 }, { { 1800, 2 } }));
+	QCOMPARE(get(), list({ { 1200, 1 }, { 1800, 2 }, { 2400, 1 } }));
+	QCOMPARE(d.cylinders.size(), size_t(3));
+
+	QVERIFY(update_gas_switches(d, dc, { 0, 1, 2 }, {}));
+	QCOMPARE(get(), list());
+	QCOMPARE(dc.events.size(), size_t(1));
+}
+
 QTEST_GUILESS_MAIN(TestMobileCylinderEdit)

@@ -39,6 +39,10 @@ private slots:
 	// TC6: rows added in the editor map to new cylinders after all existing
 	// ones, including unused (hidden) cylinders.
 	void test_added_cylinder_mapping();
+
+	// TC7: any number of gas switches, back and forth. Unchanged events and
+	// switches to cylinders that aren't shown must be kept.
+	void test_gas_switches();
 };
 
 #endif // TESTMOBILECYLINDEREDIT_H
