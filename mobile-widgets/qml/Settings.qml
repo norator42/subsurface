@@ -747,6 +747,19 @@ TemplatePage {
 					rootItem.settingsChanged()
 					}
 				}
+				// AI-generated
+				TemplateLabel {
+					text: qsTr("Show tissue saturation below the profile")
+					Layout.fillWidth: true
+					Layout.columnSpan: 2
+				}
+				SsrfSwitch {
+					checked: PrefTechnicalDetails.percentagegraph
+					onClicked: {
+						PrefTechnicalDetails.percentagegraph = checked
+						rootItem.settingsChanged()
+					}
+				}
 				TemplateLine {
 					visible: sectionAdvanced.isExpanded
 					Layout.columnSpan: 3

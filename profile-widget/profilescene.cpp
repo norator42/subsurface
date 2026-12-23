@@ -221,6 +221,7 @@ void ProfileScene::updateVisibility(bool diveHasHeartBeat, bool simplified)
 	for (DiveCalculatedTissue *tissue: allTissues)
 		tissue->setVisible(prefs.calcalltissues && prefs.calcceiling);
 	reportedCeiling->setVisible(prefs.dcceiling);
+	percentageItem->setVisible(prefs.percentagegraph);
 
 	if (simplified) {
 		pn2GasItem->setVisible(false);
@@ -253,8 +254,6 @@ void ProfileScene::updateVisibility(bool diveHasHeartBeat, bool simplified)
 		heartBeatItem->setVisible(prefs.hrgraph && diveHasHeartBeat);
 
 		decoModelParameters->setVisible(prefs.decoinfo);
-
-		percentageItem->setVisible(prefs.percentagegraph);
 
 		meanDepthItem->setVisible(prefs.show_average_depth);
 		tankItem->setVisible(prefs.tankbar);
