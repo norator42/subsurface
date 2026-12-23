@@ -57,11 +57,13 @@ Item {
 
 
 	// AI-generated (Claude)
+	readonly property string airName: qsTranslate("gettextFromC", "AIR") // as parsed by parseGasMixO2()
+
 	function gasEditText(gasMix) {
 		if (gasMix === undefined || gasMix === null)
 			return "";
-		var value = gasMix.toString();
-		if (/^AIR$/i.test(value))
+		var value = gasMix.toString().replace(/[()]/g, ""); // trimix is shown as "(18/45)"
+		if (/^AIR$/i.test(value) || value.toLowerCase() === airName.toLowerCase())
 			return "21";
 		var enrichedAir = /^EAN(\d{1,3})$/i.exec(value);
 		return enrichedAir ? enrichedAir[1] : value;
@@ -73,7 +75,7 @@ Item {
 		if (text.indexOf("/") !== -1 || text === "")
 			return text;
 		if (/^AIR$/i.test(text))
-			return "AIR";
+			return airName;
 		var enrichedAir = /^EAN(\d{1,3})$/i.exec(text);
 		if (enrichedAir)
 			return "EAN" + Number(enrichedAir[1]);
@@ -81,7 +83,7 @@ Item {
 		// Guard against non-numeric input; never emit an "EANNaN" string.
 		if (isNaN(percent))
 			return text;
-		return percent === 21 ? "AIR" : "EAN" + percent;
+		return percent === 21 ? airName : "EAN" + percent;
 	}
 
 	function numericEditText(text) {
