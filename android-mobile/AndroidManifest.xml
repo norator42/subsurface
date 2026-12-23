@@ -4,8 +4,11 @@
     android:versionCode="-- %%INSERT_VERSION_CODE%% --"
     android:versionName="-- %%INSERT_VERSION_NAME%% --" >
 
+    <!-- AI-generated: Qt 6.10 only handles the back key. Without the opt-out below, Android 16+ doesn't
+         send it for apps targeting API 36, and the back gesture leaves the app from any page. -->
     <application
         android:name="org.qtproject.qt.android.bindings.QtApplication"
+        android:enableOnBackInvokedCallback="false"
         android:hardwareAccelerated="true"
         android:label="@string/app_name"
         android:extractNativeLibs="true"
