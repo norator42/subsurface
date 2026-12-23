@@ -13,7 +13,7 @@ Item {
 	property real col2Width: gridWidth * 0.30
 	property real col3Width: gridWidth * 0.30
 	property int myId: -1
-	property bool panningProfile: false
+	readonly property bool panningProfile: qmlProfile.panning
 	// Keep rating and visibility stars distinct from the surrounding text. The
 	// bright yellow-orange remains legible on the dark background, while the
 	// darker orange provides sufficient contrast on the light themes.
@@ -21,13 +21,7 @@ Item {
 	property color inactiveStarColor: (subsurfaceTheme.currentTheme === "Blue" || subsurfaceTheme.currentTheme === "Pink") ? "#616161" : "#b0b0b0"
 
 	function resetZoom() {
-		qmlProfile.scale = 1.0
-		qmlProfile.lastScale = 1.0
-		qmlProfile.xOffset = 0
-		qmlProfile.yOffset = 0
-		qmlProfile.opacity = 1.0
-		profileMouseArea.dragging = false
-		panningProfile = false
+		qmlProfile.resetZoom()
 	}
 
 	width: diveDetailsPage.width - diveDetailsPage.leftPadding - diveDetailsPage.rightPadding
@@ -282,12 +276,11 @@ Item {
 			Layout.columnSpan: 3
 			clip: true
 
-			QMLProfile {
+			ProfileChart {
 				id: qmlProfile
 				visible: !noDive
 				anchors.fill: parent
 				clip: true
-				property real lastScale: 1.0 // final scale at the end of previous pinch
 				diveId: detailsView.myId
 				Rectangle {
 					color: "transparent"
@@ -296,121 +289,14 @@ Item {
 					border.color: subsurfaceTheme.primaryColor
 					anchors.fill: parent
 				}
-				PinchArea {
-					anchors.fill: parent
-					pinch.dragAxis: Pinch.XAndYAxis
-					onPinchStarted: {
-						// it's possible that we thought this was a pan and reduced opacity
-						// before realizing that this is actually a pinch/zoom. So let's reset this
-						// just in case
-						qmlProfile.opacity = 1.0
-						if (manager.verboseEnabled)
-							manager.appendTextToLog("pinch started w/ previousScale " + qmlProfile.lastScale)
-					}
-					onPinchUpdated: {
-						if (pinch.scale * qmlProfile.lastScale < 1.0)
-							qmlProfile.lastScale = 1.0 / pinch.scale // this way we never shrink and the changes stay smooth
-						// the underlying widget deals with the scaling, no need to send an update request
-						qmlProfile.scale = pinch.scale * qmlProfile.lastScale
-						if (manager.verboseEnabled)
-							manager.appendTextToLog("pinch updated to scale " + qmlProfile.scale);
-					}
-					onPinchFinished: {
-						// remember the final scale value so we can continue from there next time the user pinches
-						qmlProfile.lastScale = pinch.scale * qmlProfile.lastScale
-					}
-
-					MouseArea {
-						id: profileMouseArea
-						// we want to pan the profile if we are zoomed in, but we want to immediately
-						// pass the mouse events through to the ListView if we are not. That way you
-						// can swipe through the dive list, even if you happen to swipe the profile
-						property bool isZoomed: qmlProfile.scale - 1.0 > 0.02
-
-						// this indicates that we are actually dragging
-						property bool dragging: false
-						// cursor/finger position as we start dragging
-						property real initialX
-						property real initialY
-						// the offset previously used to show the profile
-						property real oldXOffset
-						property real oldYOffset
-
-						// if the profile is not scaled in, don't start panning
-						// but if the profile is scaled in, then start almost immediately
-						pressAndHoldInterval: isZoomed ? 50 : 50000
-
-						// pass events through to the parent and eventually into the ListView
-						propagateComposedEvents: true
-
-						// for testing / debugging on a desktop
-						scrollGestureEnabled: true
-						onWheel: function (wheel) {
-							manager.appendTextToLog("wheel " + wheel.angleDelta)
-							if (wheel.angleDelta.y > 0)
-								qmlProfile.scale += 0.2
-							if (wheel.angleDelta.y < 0 && qmlProfile.scale > 1.1)
-								qmlProfile.scale -= 0.2
-						}
-
-						anchors.fill: parent
-						onPressed: function(mouse) {
-							if (!isZoomed)
-								mouse.accepted = false
-						}
-						onPressAndHold: function(mouse) {
-							dragging = true
-							detailsView.panningProfile = true
-							oldXOffset = qmlProfile.xOffset
-							oldYOffset = qmlProfile.yOffset
-							initialX = mouse.x
-							initialY = mouse.y
-							if (manager.verboseEnabled)
-								manager.appendTextToLog("press and hold at mouse " + Math.round(10 * mouse.x) / 10 + " / " + Math.round(10 * mouse.y) / 10)
-							// give visual feedback to the user that they now can drag
-							qmlProfile.opacity = 0.5
-						}
-						onPositionChanged: function(mouse) {
-							if (dragging) {
-								// mouse coordinates are already in the scaled-down coordinate
-								// space (MouseArea is a child of the scaled qmlProfile), so
-								// no additional division by scale is needed
-								var x = mouse.x - initialX
-								var y = mouse.y - initialY
-								if (manager.verboseEnabled)
-									manager.appendTextToLog("drag mouse " + Math.round(10 * mouse.x) / 10 + " / " + Math.round(10 * mouse.y) / 10 + " delta " + Math.round(x) + " / " + Math.round(y))
-								qmlProfile.xOffset = oldXOffset + x
-								qmlProfile.yOffset = oldYOffset + y
-								qmlProfile.update()
-							} else {
-								mouse.accepted = false
-							}
-						}
-						onReleased: function(mouse) {
-							if (dragging) {
-								// reset things
-								dragging = false
-								detailsView.panningProfile = false
-								qmlProfile.opacity = 1.0
-							}
-							mouse.accepted = false
-						}
-						onCanceled: {
-							// touch was stolen (e.g. by PinchArea) - clean up panning state
-							if (dragging) {
-								dragging = false
-								detailsView.panningProfile = false
-								qmlProfile.opacity = 1.0
-							}
-						}
-						onClicked: function(mouse) {
-							// reset the position if not zoomed in
-							if (!isZoomed) {
-								qmlProfile.xOffset = qmlProfile.yOffset = oldXOffset = oldYOffset = 0
-								mouse.accepted = false
-							}
-						}
-					}
+				SsrfToolButton {
+					// next to the name of the dive computer, where it doesn't hide the profile
+					anchors.bottom: parent.bottom
+					anchors.right: parent.right
+					anchors.margins: Kirigami.Units.smallSpacing
+					opacity: 0.7
+					iconSource: "qrc:/icons/view-fullscreen.svg"
+					onClicked: diveDetailsPage.showProfile(detailsView.myId, qmlProfile.dc)
 				}
 			}
 		}

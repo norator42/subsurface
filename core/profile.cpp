@@ -96,12 +96,12 @@ int get_maxtime(const struct plot_info &pi)
 	return std::max(min, seconds);
 }
 
-/* get the maximum depth to which we want to plot */
-int get_maxdepth(const struct plot_info &pi)
+/* get the maximum depth to which we want to plot. fit: don't leave space below shallow dives */
+int get_maxdepth(const struct plot_info &pi, bool fit)
 {
 	/* 3m to spare */
 	int mm = pi.maxdepth + 3000;
-	return prefs.zoomed_plot ? mm : std::max(30000, mm);
+	return prefs.zoomed_plot || fit ? mm : std::max(30000, mm);
 }
 
 /* Get local sac-rate (in ml/min) between entry1 and entry2 */

@@ -124,7 +124,7 @@ extern struct plot_info create_plot_info_new(const struct dive *dive, const stru
 extern int get_maxtime(const struct plot_info &pi);
 
 /* get the maximum depth to which we want to plot */
-extern int get_maxdepth(const struct plot_info &pi);
+extern int get_maxdepth(const struct plot_info &pi, bool fit = false);
 
 static inline int get_plot_pressure_data(const struct plot_info &pi, int idx, enum plot_pressure sensor, int cylinder)
 {

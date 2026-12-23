@@ -491,7 +491,7 @@ void ProfileScene::plotDive(const struct dive *dIn, int dcIn, DivePlannerPointsM
 	 * when we are dragging the handler to plan / add dive.
 	 * otherwhise, update normally.
 	 */
-	int newMaxDepth = get_maxdepth(plotInfo);
+	int newMaxDepth = get_maxdepth(plotInfo, fitDepth);
 	if (!calcMax) {
 		if (maxdepth < newMaxDepth)
 			maxdepth = newMaxDepth;
@@ -633,11 +633,12 @@ void ProfileScene::anim(double fraction)
 
 void ProfileScene::draw(QPainter *painter, const QRect &pos,
 			const struct dive *d, int dc,
-			DivePlannerPointsModel *plannerModel, bool inPlanner)
+			DivePlannerPointsModel *plannerModel, bool inPlanner,
+			bool keepPlotInfo, double zoom, double zoomedPosition)
 {
 	QSize size = pos.size();
 	resize(QSizeF(size));
-	plotDive(d, dc, plannerModel, inPlanner, true, false, true);
+	plotDive(d, dc, plannerModel, inPlanner, true, keepPlotInfo, true, zoom, zoomedPosition);
 
 	QImage image(pos.size(), QImage::Format_ARGB32);
 	image.fill(getColor(::BACKGROUND, isGrayscale));

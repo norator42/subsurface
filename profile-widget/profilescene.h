@@ -47,9 +47,11 @@ public:
 
 	void draw(QPainter *painter, const QRect &pos,
 		  const struct dive *d, int dc,
-		  DivePlannerPointsModel *plannerModel = nullptr, bool inPlanner = false);
+		  DivePlannerPointsModel *plannerModel = nullptr, bool inPlanner = false,
+		  bool keepPlotInfo = false, double zoom = 1.0, double zoomedPosition = 0.0);
 	double calcZoomPosition(double zoom, double originalPos, double delta);
 
+	bool fitDepth = false; // scale the depth axis to the dive even if not enabled in the preferences
 	const struct dive *d;
 	int dc;
 private:
@@ -62,6 +64,7 @@ private:
 	void updateAxes(bool diveHasHeartBeat, bool simplified); // Update axes according to preferences
 
 	friend class ProfileWidget2; // For now, give the ProfileWidget full access to the objects on the scene
+	friend class QMLProfile; // Ditto
 	double dpr; // Device Pixel Ratio. A DPR of one corresponds to a "standard" PC screen.
 	bool printMode;
 	bool isGrayscale;

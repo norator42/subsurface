@@ -9,6 +9,9 @@ import org.kde.kirigami as Kirigami
 Kirigami.Page {
 	id: diveDetailsPage // but this is referenced as detailsWindow
 	objectName: "DiveDetails"
+	// AI-generated: a finger on the profile moves it or the cursor, don't go back to the dive list
+	readonly property bool panningProfile: diveDetailsListView.currentItem !== null && diveDetailsListView.currentItem.panningProfile
+	Kirigami.ColumnView.preventStealing: panningProfile
 	property alias currentIndex: diveDetailsListView.currentIndex
 	property alias currentItem: diveDetailsListView.currentItem
 	property alias dive_id: detailsEdit.dive_id
@@ -330,7 +333,25 @@ Kirigami.Page {
 		}
 	}
 
+	// AI-generated
+	property real profileClosedTime: 0
+	ProfileFullscreen {
+		id: profileFullscreen
+		// lastPageNavigationTime is checked by onClosing in main.qml
+		onAboutToHide: profileClosedTime = rootItem.lastPageNavigationTime = Date.now()
+	}
+
+	function showProfile(diveId, dc) {
+		profileFullscreen.showDive(diveId, dc)
+	}
+
 	onBackRequested: function(event) {
+		// AI-generated: Kirigami reacts to both press and release of the Android back key.
+		// The first one has already closed the fullscreen profile, so don't leave the page.
+		if (Date.now() - profileClosedTime < 500) {
+			event.accepted = true
+			return
+		}
 		// if one of the drawers/menus is open, the back button should close those
 		if (globalDrawer.visible) {
 			globalDrawer.close()
@@ -546,7 +567,8 @@ Kirigami.Page {
 		// vertical scrolling without interference.
 		DragHandler {
 			id: horizontalSwipeHandler
-			enabled: !diveDetailsListView.currentItem || !diveDetailsListView.currentItem.panningProfile
+			// popups don't keep touches from reaching handlers below them
+			enabled: !profileFullscreen.visible && !diveDetailsPage.panningProfile
 			yAxis.enabled: false
 			target: null
 
