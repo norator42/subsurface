@@ -16,4 +16,17 @@ TemplateComboBox {
 	onAccepted: {
 		focus = false
 	}
+
+	// AI-generated
+	property bool multiple: false // comma separated list of values
+	SuggestionPopup {
+		field: ecb.contentItem
+		values: ecb.model || []
+		multiple: ecb.multiple
+		onPicked: function(text) {
+			ecb.editText = text
+			if (!multiple)
+				ecb.accepted()
+		}
+	}
 }

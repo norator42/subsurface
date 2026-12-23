@@ -11,6 +11,7 @@ Controls.TextField {
 	 */
 	property var flickable
 	property bool firstTime: true
+	property real spaceBelow: 3 * Kirigami.Units.gridUnit // to keep free above the keyboard
 
 	/**
 	 * set inComboBox if the TextField is used in an editable ComboBox
@@ -100,8 +101,8 @@ Controls.TextField {
 			var stfY = positionInFlickable.y
 			if (manager.verboseEnabled)
 				manager.appendTextToLog("position check: lower edge of view is " + (0 + flickable.contentY + visibleHeight) + " and text field is at " + stfY)
-			if (stfY + stf.height > flickable.contentY + visibleHeight - 3 * Kirigami.Units.gridUnit || stfY < flickable.contentY)
-				flickable.contentY = Math.max(0, 3 * Kirigami.Units.gridUnit + stfY + stf.height - visibleHeight)
+			if (stfY + stf.height > flickable.contentY + visibleHeight - spaceBelow || stfY < flickable.contentY)
+				flickable.contentY = Math.max(0, spaceBelow + stfY + stf.height - visibleHeight)
 		}
 	}
 }

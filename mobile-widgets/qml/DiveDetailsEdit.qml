@@ -438,6 +438,7 @@ Item {
 				}
 				TemplateEditComboBox {
 					id: buddyBox
+					multiple: true
 					flickable: detailsEditFlickable
 					model: diveDetailsListView.currentItem && diveDetailsListView.currentItem.modelData !== null ?
 						       manager.buddyList : null
@@ -452,6 +453,7 @@ Item {
 				}
 				TemplateEditComboBox {
 					id: diveguideBox
+					multiple: true
 					flickable: detailsEditFlickable
 					model: diveDetailsListView.currentItem && diveDetailsListView.currentItem.modelData !== null ?
 						       manager.diveguideList : null
@@ -468,6 +470,13 @@ Item {
 					Layout.preferredWidth: effectiveGridUnit * 16
 					id: txtTag
 					flickable: detailsEditFlickable
+					inputMethodHints: Qt.ImhNoPredictiveText // the suggestions need each letter immediately
+					SuggestionPopup {
+						field: txtTag
+						values: manager.tagList
+						multiple: true
+						onPicked: function(text) { txtTag.text = text }
+					}
 				}
 			}
 

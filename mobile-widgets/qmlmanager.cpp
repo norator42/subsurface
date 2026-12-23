@@ -502,6 +502,7 @@ void QMLManager::updateAllGlobalLists()
 	emit buddyListChanged();
 	emit suitListChanged();
 	emit diveguideListChanged();
+	emit tagListChanged();
 	// TODO: It would be nice if we could export the list of locations via model/view instead of a Q_PROPERTY
 	emit locationListChanged();
 }
@@ -1948,6 +1949,12 @@ QStringList QMLManager::buddyList() const
 QStringList QMLManager::diveguideList() const
 {
 	return diveguideModel.stringList();
+}
+
+// AI-generated
+QStringList QMLManager::tagList() const
+{
+	return tagModel.stringList();
 }
 
 QStringList QMLManager::locationList() const

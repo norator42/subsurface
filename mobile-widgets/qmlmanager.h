@@ -36,6 +36,7 @@ class QMLManager : public QObject {
 	Q_PROPERTY(QStringList suitList READ suitList NOTIFY suitListChanged)
 	Q_PROPERTY(QStringList buddyList READ buddyList NOTIFY buddyListChanged)
 	Q_PROPERTY(QStringList diveguideList READ diveguideList NOTIFY diveguideListChanged)
+	Q_PROPERTY(QStringList tagList READ tagList NOTIFY tagListChanged) // AI-generated
 	Q_PROPERTY(QStringList locationList READ locationList NOTIFY locationListChanged)
 	Q_PROPERTY(QStringList cylinderListInit READ cylinderListInit CONSTANT)
 	Q_PROPERTY(QStringList defaultCylinderListInit READ defaultCylinderListInit CONSTANT)
@@ -172,6 +173,7 @@ public:
 	QStringList suitList() const;
 	QStringList buddyList() const;
 	QStringList diveguideList() const;
+	QStringList tagList() const;
 	QStringList locationList() const;
 	QStringList cylinderListInit() const;
 	QStringList defaultCylinderListInit() const;
@@ -256,6 +258,7 @@ public slots:
 private:
 	BuddyCompletionModel buddyModel;
 	SuitCompletionModel suitModel;
+	TagCompletionModel tagModel;
 	DiveGuideCompletionModel diveguideModel;
 	DiveSiteSortedModel locationModel;
 	QString m_startPageText;
@@ -330,6 +333,7 @@ signals:
 	void suitListChanged();
 	void buddyListChanged();
 	void diveguideListChanged();
+	void tagListChanged();
 	void locationListChanged();
 	void cloudCacheListChanged();
 	void waitingForPositionChanged();

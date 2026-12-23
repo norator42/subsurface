@@ -6,6 +6,7 @@
 		<file>TemplateComboBox.qml</file>
 		<file>TemplateSlimComboBox.qml</file>
 		<file>TemplateEditComboBox.qml</file>
+		<file>SuggestionPopup.qml</file>
 		<file>TemplateLabel.qml</file>
 		<file>TemplateLabelSmall.qml</file>
 		<file>TemplateLine.qml</file>
